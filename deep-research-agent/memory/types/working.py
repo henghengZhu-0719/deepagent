@@ -37,7 +37,7 @@ class WorkingMemory(BaseMemory):
         # 过期清理
         self._expire_old_memories()
         # 计算优先级
-        priority = self._calculate_importance(memory_item)
+        priority = self._calculate_importance(memory_item.content)
 
         
         # 优先级队列，负数优先级，确保高优先级先出
@@ -116,6 +116,13 @@ class WorkingMemory(BaseMemory):
                 intersection = query_words.intersection(content_words)
                 if intersection:
                     keyword_score = len(intersection) / len(query_words.union(content_words)) * 0.8
+                else:
+                    # 中文字符级别匹配兜底：统计 query 中有多少字符出现在 content 里
+                    query_chars = set(query_lower)
+                    content_chars = set(content_lower)
+                    char_overlap = query_chars.intersection(content_chars)
+                    if char_overlap and len(query_chars) > 0:
+                        keyword_score = len(char_overlap) / len(query_chars) * 0.5
 
             # 混合分数：向量检索 + 关键词匹配
             if vector_score > 0:
@@ -325,7 +332,7 @@ class WorkingMemory(BaseMemory):
         hours_passed = time_diff.total_seconds() / 3600
         
         # 指数衰减（工作记忆衰减更快）
-        decay_factor = self.config.decay_factor ** (hours_passed / 6)  # 每6小时衰减
+        decay_factor = 0.9 ** (hours_passed / 6)  # 每6小时衰减
         return max(0.1, decay_factor)  # 最小保持10%的权重
     
     def _enforce_capacity_limits(self):

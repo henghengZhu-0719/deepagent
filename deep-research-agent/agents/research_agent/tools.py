@@ -61,6 +61,10 @@ def tavily_search(
         Returns:
             包含完整网页内容的格式化搜索结果
     """
+    # 校验：Tavily 要求查询至少 2 个字符
+    if not query or len(query.strip()) < 2:
+        return f"查询词太短（'{query}'），请输入至少 2 个字符。"
+
     # Use Tavily to discover URLs
     search_results = tavily_client.search(
         query,
