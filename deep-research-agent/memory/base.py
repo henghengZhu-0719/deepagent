@@ -43,10 +43,6 @@ class MemoryConfig(BaseModel):
     working_memory_tokens: int = Field(2000, description="工作记忆令牌数")
     working_memory_ttl_minutes: int = Field(120, description="工作记忆过期时间（分钟）")
 
-    # 感知记忆的特定配置
-    perceptual_memory_modalities: List[str] = Field(["text", "image", "audio", "video"], description="感知记忆模态")
-
-
 class BaseMemory(ABC):
     """记忆基类
 
