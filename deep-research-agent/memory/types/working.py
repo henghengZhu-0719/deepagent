@@ -15,7 +15,7 @@ from ..base import BaseMemory, MemoryItem, MemoryConfig
 class WorkingMemory(BaseMemory):
     """工作记忆实现"""
 
-    def __init__(self, config: MemoryConfig, storage_backend: StorageBackend):
+    def __init__(self, config: MemoryConfig, storage_backend: None):
         super().__init__(config, storage_backend)
 
         # 工作记忆特定配置
