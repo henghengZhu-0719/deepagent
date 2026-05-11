@@ -28,9 +28,9 @@ class Settings:
     api_key: str
     base_url: str | None = None
     agent_root: str = "./data"
-    recursion_limit: int = 50
-    max_concurrent_research_units: int = 3
-    max_researcher_iterations: int = 3
+    recursion_limit: int = 1000
+    max_concurrent_research_units: int = 10
+    max_researcher_iterations: int = 10
     memory_enabled: bool = True
     memory_storage_path: str = "./memory_data"
 
@@ -57,7 +57,7 @@ class Settings:
             api_key=api_key,
             base_url=os.getenv("OPENAI_BASE_URL"),
             agent_root=os.getenv("AGENT_ROOT", "./data"),
-            recursion_limit=int(os.getenv("RECURSION_LIMIT", "50")),
+            recursion_limit=int(os.getenv("RECURSION_LIMIT", "150")),
             max_concurrent_research_units=int(os.getenv("MAX_CONCURRENT_RESEARCH_UNITS", "3")),
             max_researcher_iterations=int(os.getenv("MAX_RESEARCHER_ITERATIONS", "3")),
             memory_enabled=os.getenv("MEMORY_ENABLED", "true").lower() == "true",

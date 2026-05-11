@@ -80,7 +80,8 @@ class AgentService:
             elif kind == "on_tool_start":
                 tool_name = event["name"]
                 tool_input = event["data"].get("input")
-                print(f"\n\n工具调用：{tool_name}", flush=True)
+                agent_label = event.get("_agent_type", "main")
+                print(f"\n\n[{agent_label}] 工具调用：{tool_name}", flush=True)
                 if tool_input:
                     print(f"工具输入：{tool_input}", flush=True)
                 current_mode = "tool"
@@ -88,9 +89,6 @@ class AgentService:
             elif kind == "on_tool_end":
                 tool_name = event["name"]
                 output = event["data"].get("output")
-                print(f"\n工具输出：", end="", flush=True)
-                if output is not None:
-                    print(output, end="", flush=True)
                 print(f"\n工具完成：{tool_name}", flush=True)
                 current_mode = None
 

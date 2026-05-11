@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deep Research</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+            background: #f5f0eb;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #2d2d2d;
+        }
+
+        .header {
+            padding: 20px 24px 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d2d2d;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 16px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 4px;
+        }
+
+        .message {
+            max-width: 88%;
+            margin-bottom: 16px;
+            line-height: 1.6;
+            font-size: 15px;
+            word-wrap: break-word;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            margin-left: auto;
+        }
+
+        .message.user .bubble {
+            background: #e8e0d8;
+            color: #2d2d2d;
+            border-radius: 18px 18px 4px 18px;
+            padding: 10px 16px;
+            display: inline-block;
+        }
+
+        .message.assistant {
+            margin-right: auto;
+        }
+
+        .message.assistant .bubble {
+            background: #fff;
+            color: #2d2d2d;
+            border-radius: 4px 18px 18px 18px;
+            padding: 10px 16px;
+            display: inline-block;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+
+        .message.assistant.tool-call .bubble {
+            background: #f8f4f0;
+            font-size: 13px;
+            color: #888;
+            border-radius: 12px;
+        }
+
+        .message.assistant.thinking .bubble {
+            background: transparent;
+            box-shadow: none;
+            padding: 4px 0;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .typing-dots span {
+            width: 7px;
+            height: 7px;
+            background: #ccc;
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .input-area {
+            flex-shrink: 0;
+            padding: 12px 16px 20px;
+            background: #f5f0eb;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper textarea {
+            flex: 1;
+            border: none;
+            border-radius: 20px;
+            padding: 12px 18px;
+            font-size: 15px;
+            font-family: inherit;
+            background: #fff;
+            color: #2d2d2d;
+            resize: none;
+            outline: none;
+            max-height: 120px;
+            line-height: 1.5;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+
+        .input-wrapper textarea::placeholder {
+            color: #bbb;
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 50%;
+            background: #e8e0d8;
+            color: #2d2d2d;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #dcd3ca;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .tool-tag {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .tool-call {
+            margin: 8px 0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            border: 1px solid #e8e0d8;
+            background: #faf8f6;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .tool-call.running {
+            border-left: 3px solid #b8a898;
+        }
+
+        .tool-call.complete {
+            border-left: 3px solid #8bc34a;
+            opacity: 0.85;
+        }
+
+        .tool-call.subagent {
+            border-left-color: #7b8fd4;
+            background: #f5f7fc;
+        }
+
+        .tool-call.subagent.complete {
+            border-left-color: #5a7dc9;
+        }
+
+        .tool-call-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tool-call-icon {
+            font-size: 15px;
+            line-height: 1;
+        }
+
+        .tool-call-name {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .agent-badge {
+            font-size: 10px;
+            background: #7b8fd4;
+            color: #fff;
+            padding: 1px 7px;
+            border-radius: 8px;
+            font-weight: 500;
+            line-height: 1.6;
+        }
+
+        .tool-call-status {
+            margin-left: auto;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tool-call-status.running {
+            color: #999;
+        }
+
+        .tool-call.complete .tool-call-status {
+            color: #8bc34a;
+        }
+
+        .tool-spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #ddd;
+            border-top-color: #999;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tool-call-input {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #888;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+
+        .tool-call-param {
+            display: flex;
+            gap: 4px;
+        }
+
+        .tool-call-param-key {
+            color: #aaa;
+            flex-shrink: 0;
+        }
+
+        .tool-call-param-value {
+            color: #888;
+        }
+
+        .assistant-content .seg-text:first-child {
+            margin-top: 0;
+        }
+
+        .seg-text {
+            line-height: 1.6;
+        }
+
+        .seg-text p:first-child {
+            margin-top: 0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e0e0e0;
+            }
+            .header h1 { color: #e0e0e0; }
+            .header p { color: #888; }
+            .input-area { background: #1a1a1a; }
+            .input-wrapper textarea {
+                background: #2a2a2a;
+                color: #e0e0e0;
+            }
+            .input-wrapper textarea::placeholder { color: #666; }
+            .send-btn { background: #333; color: #e0e0e0; }
+            .send-btn:hover { background: #444; }
+            .message.user .bubble { background: #333; color: #e0e0e0; }
+            .message.assistant .bubble { background: #242424; box-shadow: none; }
+            .message.assistant.tool-call .bubble { background: #2a2a2a; color: #999; }
+            .tool-call { background: #2a2a2a; border-color: #3a3a3a; }
+             .tool-call.running { border-left-color: #666; }
+             .tool-call.complete { border-left-color: #6a9f3a; }
+             .tool-call.subagent { background: #252a35; border-left-color: #4a5f9a; }
+             .tool-call.subagent.complete { border-left-color: #5a7dc9; }
+             .agent-badge { background: #4a5f9a; }
+             .tool-call-name { color: #ccc; }
+            .tool-call-input { border-top-color: #3a3a3a; color: #999; }
+            .tool-call-param-key { color: #777; }
+            .tool-call-param-value { color: #999; }
+            .tool-spinner { border-color: #555; border-top-color: #999; }
+            .chat-container::-webkit-scrollbar-thumb { background: #444; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Deep Research</h1>
+        <p>深度研究助手</p>
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+        <div class="message assistant">
+            <div class="bubble">你好！有什么我可以帮你研究的？</div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrapper">
+            <textarea id="input" rows="1" placeholder="输入你的问题…" onkeydown="handleKey(event)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="send()">↑</button>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('chatContainer');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let isStreaming = false;
+
+        function autoResize() {
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+        }
+        input.addEventListener('input', autoResize);
+
+        function handleKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send();
+            }
+        }
+
+        const TOOL_ICONS = {
+            tavily_search: '🔍',
+            think_tool: '🧠',
+            write_todos: '📋',
+            write_file: '📝',
+            task: '⚡',
+            read_file: '📖',
+        };
+
+        const TOOL_NAMES = {
+            tavily_search: '搜索',
+            think_tool: '思考分析',
+            write_todos: '创建待办',
+            write_file: '写入文件',
+            task: '执行任务',
+            read_file: '读取文件',
+        };
+
+        function getToolIcon(name) {
+            return TOOL_ICONS[name] || '🔧';
+        }
+
+        function formatToolName(name) {
+            return TOOL_NAMES[name] || name;
+        }
+
+        function parseSegments(text) {
+            if (!text) return [];
+            const segments = [];
+            const regex = /(\[工具:\s*(.*?)\]\n输入:\s*(.*?)\nagent:\s*(.*?)\n\n|\[工具完成:\s*(.*?)\]\nagent:\s*(.*?)\n\n)/g;
+            let lastIndex = 0;
+            let match;
+            while ((match = regex.exec(text)) !== null) {
+                if (match.index > lastIndex) {
+                    segments.push({ type: 'text', content: text.slice(lastIndex, match.index) });
+                }
+                if (match[2]) {
+                    let input = match[3];
+                    try { input = JSON.parse(input); } catch {}
+                    segments.push({ type: 'tool_start', name: match[2], input, agent: match[4] });
+                } else if (match[5]) {
+                    segments.push({ type: 'tool_end', name: match[5], agent: match[6] });
+                }
+                lastIndex = match.index + match[0].length;
+            }
+            if (lastIndex < text.length) {
+                segments.push({ type: 'text', content: text.slice(lastIndex) });
+            }
+            return segments;
+        }
+
+        function renderToolCallHTML(seg) {
+            const icon = getToolIcon(seg.name);
+            const label = formatToolName(seg.name);
+            const isComplete = seg.complete;
+            const statusClass = isComplete ? 'complete' : 'running';
+            const statusText = isComplete ? '✓ 完成' : '<span class="tool-spinner"></span> 进行中';
+            const agentBadge = seg.agent === 'subagent' ? '<span class="agent-badge">子Agent</span>' : '';
+
+            let inputHTML = '';
+            if (seg.input) {
+                if (typeof seg.input === 'string') {
+                    inputHTML = `<div class="tool-call-input">${escapeHtml(seg.input)}</div>`;
+                } else if (typeof seg.input === 'object') {
+                    const params = Object.entries(seg.input).map(([k, v]) => {
+                        const val = typeof v === 'string' ? v : JSON.stringify(v);
+                        return `<div class="tool-call-param"><span class="tool-call-param-key">${escapeHtml(k)}: </span><span class="tool-call-param-value">${escapeHtml(val)}</span></div>`;
+                    }).join('');
+                    inputHTML = `<div class="tool-call-input">${params}</div>`;
+                }
+            }
+
+            const subClass = seg.agent === 'subagent' ? ' subagent' : '';
+            return `<div class="tool-call ${statusClass}${subClass}">
+                <div class="tool-call-header">
+                    <span class="tool-call-icon">${icon}</span>
+                    <span class="tool-call-name">${escapeHtml(label)}</span>
+                    ${agentBadge}
+                    <span class="tool-call-status ${statusClass}">${statusText}</span>
+                </div>
+                ${inputHTML}
+            </div>`;
+        }
+
+        function renderSegments(text) {
+            const segments = parseSegments(text);
+            if (!segments.length) return '';
+
+            const merged = [];
+            const activeTools = {};
+
+            for (const seg of segments) {
+                if (seg.type === 'tool_start') {
+                    const entry = { type: 'tool', name: seg.name, input: seg.input, agent: seg.agent, complete: false };
+                    activeTools[seg.name] = entry;
+                    merged.push(entry);
+                } else if (seg.type === 'tool_end') {
+                    if (activeTools[seg.name]) {
+                        activeTools[seg.name].complete = true;
+                        delete activeTools[seg.name];
+                    }
+                } else {
+                    merged.push(seg);
+                }
+            }
+
+            return merged.map(seg => {
+                if (seg.type === 'text') {
+                    if (!seg.content.trim()) return '';
+                    return `<div class="seg-text">${escapeHtml(seg.content)}</div>`;
+                }
+                return renderToolCallHTML(seg);
+            }).join('');
+        }
+
+        function addMessage(role, text, extraClass = '') {
+            const div = document.createElement('div');
+            div.className = `message ${role} ${extraClass}`;
+            div.innerHTML = `<div class="bubble">${text}</div>`;
+            container.appendChild(div);
+            scrollToBottom();
+            return div;
+        }
+
+        function scrollToBottom() {
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        function send() {
+            const text = input.value.trim();
+            if (!text || isStreaming) return;
+
+            input.value = '';
+            input.style.height = 'auto';
+            isStreaming = true;
+            sendBtn.disabled = true;
+
+            addMessage('user', escapeHtml(text));
+
+            const lastBot = addMessage('assistant', '<div class="typing-dots"><span></span><span></span><span></span></div>', 'thinking');
+
+            let fullContent = '';
+            let hasContent = false;
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            }).then(async (res) => {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    fullContent += chunk;
+
+                    if (!hasContent && fullContent.trim()) {
+                        hasContent = true;
+                        lastBot.classList.remove('thinking');
+                    }
+
+                    lastBot.innerHTML = `<div class="bubble"><div class="assistant-content">${renderSegments(fullContent)}</div></div>`;
+                    scrollToBottom();
+                }
+            }).catch((err) => {
+                lastBot.innerHTML = `<div class="bubble">请求失败: ${err.message}</div>`;
+            }).finally(() => {
+                isStreaming = false;
+                sendBtn.disabled = false;
+                input.focus();
+            });
+        }
+    </script>
+</body>
+</html>
